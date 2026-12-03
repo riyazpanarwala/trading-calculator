@@ -709,22 +709,6 @@ export default function CalculatorScreen({ theme: propTheme, setTheme: propSetTh
                 if (Math.abs(targetPrice - (v.targetPrice ?? 0)) > EPS) { v.targetPrice = targetPrice; changed = true; }
             }
 
-            // Derive Target Price from entryPrice + profitAmount + quantity (floored integer)
-            if (
-                editedField !== "targetPrice" && editedField !== "targetPercent" &&
-                v.targetPrice == null && v.targetPercent == null &&
-                v.entryPrice != null && v.profitAmount != null
-            ) {
-                const qty = v.quantity != null ? Math.floor(v.quantity) : null;
-                if (qty != null && qty > EPS) {
-                    const targetPrice = v.entryPrice + (v.profitAmount / qty);
-                    if (targetPrice > v.entryPrice && Math.abs(targetPrice - (v.targetPrice ?? 0)) > EPS) {
-                        v.targetPrice = targetPrice;
-                        changed = true;
-                    }
-                }
-            }
-
             // Quantity (always floor to integer)
             if (editedField !== "quantity") {
                 let derivedQty = null;
@@ -752,6 +736,22 @@ export default function CalculatorScreen({ theme: propTheme, setTheme: propSetTh
             // Always ensure quantity stored as integer (floor) even if set by other paths
             if (v.quantity != null && v.quantity !== Math.floor(v.quantity)) {
                 v.quantity = Math.floor(v.quantity); changed = true;
+            }
+
+            // Derive Target Price from entryPrice + profitAmount + quantity (after quantity normalization)
+            if (
+                editedField !== "targetPrice" && editedField !== "targetPercent" &&
+                v.targetPrice == null && v.targetPercent == null &&
+                v.entryPrice != null && v.profitAmount != null
+            ) {
+                const qty = v.quantity != null ? Math.floor(v.quantity) : null;
+                if (qty != null && qty > EPS) {
+                    const targetPrice = v.entryPrice + (v.profitAmount / qty);
+                    if (targetPrice > v.entryPrice && Math.abs(targetPrice - (v.targetPrice ?? 0)) > EPS) {
+                        v.targetPrice = targetPrice;
+                        changed = true;
+                    }
+                }
             }
 
             // Position Amount from Quantity (use floored quantity)
