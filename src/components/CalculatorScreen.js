@@ -709,6 +709,22 @@ export default function CalculatorScreen({ theme: propTheme, setTheme: propSetTh
                 if (Math.abs(targetPrice - (v.targetPrice ?? 0)) > EPS) { v.targetPrice = targetPrice; changed = true; }
             }
 
+            // Derive Target Price from entryPrice + profitAmount + quantity (floored integer)
+            if (
+                editedField !== "targetPrice" && editedField !== "targetPercent" &&
+                v.targetPrice == null && v.targetPercent == null &&
+                v.entryPrice != null && v.profitAmount != null
+            ) {
+                const qty = v.quantity != null ? Math.floor(v.quantity) : null;
+                if (qty != null && qty > EPS) {
+                    const targetPrice = v.entryPrice + (v.profitAmount / qty);
+                    if (targetPrice > v.entryPrice && Math.abs(targetPrice - (v.targetPrice ?? 0)) > EPS) {
+                        v.targetPrice = targetPrice;
+                        changed = true;
+                    }
+                }
+            }
+
             // Quantity (always floor to integer)
             if (editedField !== "quantity") {
                 let derivedQty = null;
@@ -775,6 +791,23 @@ export default function CalculatorScreen({ theme: propTheme, setTheme: propSetTh
                     const targetPrice = v.entryPrice + v.riskReward * slDiff;
                     if (targetPrice > v.entryPrice && Math.abs(targetPrice - (v.targetPrice ?? 0)) > EPS) {
                         v.targetPrice = targetPrice;
+                        changed = true;
+                    }
+                }
+            }
+
+            // SL Price from R:R + Entry + Target (reverse R:R derivation)
+            if (
+                editedField !== "slPrice" && editedField !== "slPercent" &&
+                v.slPrice == null && v.slPercent == null &&
+                v.riskReward != null && v.riskReward > EPS &&
+                v.entryPrice != null && v.targetPrice != null
+            ) {
+                const targetDiff = v.targetPrice - v.entryPrice;
+                if (targetDiff > EPS) {
+                    const slPrice = v.entryPrice - (targetDiff / v.riskReward);
+                    if (slPrice > 0 && Math.abs(slPrice - (v.slPrice ?? 0)) > EPS) {
+                        v.slPrice = slPrice;
                         changed = true;
                     }
                 }
